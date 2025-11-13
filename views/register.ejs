@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Register</title>
+    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+</head>
+
+<body class="bg-gray-200 flex justify-center items-center h-screen">
+
+    <form action="/register" method="post"
+        class="bg-white p-8 rounded-md shadow-md w-96 max-w-screen-md">
+
+        <% if (message && message.length) { %>
+        <p class="text-center text-green-600 mb-4"><%= message %></p>
+        <% } %>
+
+        <% if (errorMessage && errorMessage.length) { %>
+        <p class="text-center text-red-600 mb-4"><%= errorMessage %></p>
+        <% } %>
+
+        <h2 class="text-2xl mb-4 font-bold">Registration Form</h2>
+
+        <label for="username" class="block text-gray-700 mb-2">Username:</label>
+        <input type="text" id="username" name="username" required
+            class="w-full px-3 py-2 border rounded-md mb-4">
+
+        <label for="password" class="block text-gray-700 mb-2">Password:</label>
+        <input type="password" id="password" name="password"
+            pattern="^(?=.*\d)(?=.*[a-z])(?=.*[A-Z]).{8,}$"
+            title="Password must contain at least 8 characters, including one number, one lowercase, and one uppercase letter."
+            required
+            class="w-full px-3 py-2 border rounded-md mb-4">
+
+        <label for="confirmPassword" class="block text-gray-700 mb-2">Confirm Password:</label>
+        <input type="password" id="confirmPassword" name="confirmPassword"
+            pattern="^(?=.*\d)(?=.*[a-z])(?=.*[A-Z]).{8,}$"
+            title="Password must contain at least 8 characters, including one number, one lowercase, and one uppercase letter."
+            required oninput="checkPasswordMatch()"
+            class="w-full px-3 py-2 border rounded-md mb-4">
+
+        <label for="email" class="block text-gray-700 mb-2">Email:</label>
+        <input type="email" id="email" name="email" required
+            class="w-full px-3 py-2 border rounded-md mb-4">
+
+        <label for="phoneNumber" class="block text-gray-700 mb-2">Phone Number:</label>
+        <input type="tel" id="phoneNumber" name="phoneNumber" placeholder="e.g., +1 123-456-7890" required
+            class="w-full px-3 py-2 border rounded-md mb-4">
+
+        <button type="submit" class="w-full bg-blue-500 text-white px-4 py-2 rounded-md mb-4">Register</button>
+
+        <p class="text-center text-gray-600">Already have an account? <a href="/login" class="text-blue-500">Login</a></p>
+    </form>
+
+</body>
+
+</html>

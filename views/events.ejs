@@ -1,0 +1,618 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Event Dashboard</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.3/css/all.min.css">
+    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+    <!-- Include notifications CSS -->
+    <link rel="stylesheet" href="/css/notifications.css">
+    <style>
+        body {
+            background-image: url('./dashboard.png');
+            background-size: cover;
+            background-repeat: no-repeat;
+            background-position: center;
+            background-attachment: fixed;
+            color: #333;
+            margin: 0;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            z-index: 2000;
+        }
+
+        .modal-content {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background-color: #fefefe;
+            padding: 20px;
+            border: 1px solid #888;
+            width: 300px;
+            position: relative;
+            max-height: 70vh;
+            /* Set a maximum height */
+            overflow-y: auto;
+            z-index: 2100;
+        }
+
+        .close {
+            position: absolute;
+            top: 5px;
+            right: 5px;
+            font-size: 20px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .event-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+            gap: 28px;
+            grid-column: span 2;
+        }
+
+        .event-card {
+            position: relative;
+            overflow: hidden;
+            background: linear-gradient(160deg, #ffffff 0%, #f1f5f9 100%);
+            border: 1px solid #e2e8f0;
+            border-radius: 20px;
+            padding: 32px 26px;
+            box-shadow: 0 16px 32px rgba(15, 23, 42, 0.12);
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            transition: transform 0.25s ease, box-shadow 0.25s ease;
+        }
+
+        .event-card::before {
+            content: '';
+            position: absolute;
+            inset: -40% 40% 60% -40%;
+            background: radial-gradient(circle at top left, rgba(59, 130, 246, 0.25), transparent 60%);
+            transform: rotate(8deg);
+            pointer-events: none;
+        }
+
+        .event-card::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            border-radius: 20px;
+            border: 1px solid rgba(148, 163, 184, 0.25);
+            pointer-events: none;
+        }
+
+        .event-card:hover {
+            transform: translateY(-8px);
+            box-shadow: 0 24px 52px rgba(15, 23, 42, 0.2);
+        }
+
+        .event-card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 12px;
+        }
+
+        .event-heading {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            z-index: 1;
+        }
+
+        .event-card-title {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: #1e3a8a;
+            margin: 0;
+        }
+
+        .event-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 14px;
+            background: rgba(59, 130, 246, 0.12);
+            border-radius: 999px;
+            font-size: 0.85rem;
+            color: #1d4ed8;
+            font-weight: 600;
+            width: fit-content;
+        }
+
+        .event-subtitle {
+            color: #475569;
+            font-size: 0.95rem;
+        }
+
+        .event-meta {
+            display: grid;
+            gap: 8px;
+            color: #475569;
+            font-size: 0.95rem;
+        }
+
+        .event-meta-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+        }
+
+        .event-meta-item i {
+            color: #2563eb;
+            margin-top: 2px;
+        }
+
+        .event-meta-item span {
+            color: #1f2937;
+            flex: 1;
+            line-height: 1.5;
+        }
+
+        .event-actions {
+            margin-top: 4px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .event-actions button {
+            flex: 1 1 160px;
+        }
+
+        .card-icon-actions {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .icon-btn {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border: none;
+            color: #fff;
+            cursor: pointer;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .icon-btn.edit {
+            background: linear-gradient(135deg, #2563eb, #1d4ed8);
+            box-shadow: 0 6px 16px rgba(37, 99, 235, 0.32);
+        }
+
+        .icon-btn.delete {
+            background: linear-gradient(135deg, #ef4444, #dc2626);
+            box-shadow: 0 6px 16px rgba(239, 68, 68, 0.32);
+        }
+
+        .icon-btn:hover {
+            transform: translateY(-2px);
+        }
+
+        .icon-btn:focus {
+            outline: 3px solid rgba(37, 99, 235, 0.35);
+            outline-offset: 2px;
+        }
+
+        .sr-only {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            padding: 0;
+            margin: -1px;
+            overflow: hidden;
+            clip: rect(0, 0, 0, 0);
+            white-space: nowrap;
+            border: 0;
+        }
+
+        .addEventBtn:hover {
+            background-color: #45a049;
+            /* Darker green on hover */
+        }
+
+        #registrationForm,
+        #addEventForm {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        #registrationForm input,
+        #addEventForm input,
+        #registrationForm button,
+        #addEventForm button {
+            border: 1px solid #3498db;
+            padding: 10px;
+            margin: 5px;
+            width: 100%;
+            border-radius: 4px;
+            box-sizing: border-box;
+        }
+
+        #registrationForm button,
+        #addEventForm button {
+            background-color: #3498db;
+            color: #fff;
+            padding: 10px 15px;
+            margin: 5px;
+            cursor: pointer;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+    </style>
+</head>
+
+<body class="font-sans bg-gray-200 grid grid-cols-1 md:grid-cols-3 gap-4 p-8"
+    data-flash-message="<%= typeof message !== 'undefined' ? message : '' %>"
+    data-error-message="<%= typeof error !== 'undefined' ? error : '' %>">
+    <!-- Include notifications partial -->
+    <%- include('partials/notifications') %>
+
+    <h2 class="text-center text-black-500 text-4xl col-span-full mb-8">Event Dashboard</h2>
+
+    <form action="/dashboard" method="post" class="text-center col-span-full mb-8">
+        <label for="filterBy" class="mr-2">Filter by:</label>
+        <select id="filterBy" name="filterBy" class="border p-2 rounded">
+            <option value="organizerEmail">Organizer's Email</option>
+            <option value="organizerPhoneNumber">Organizer's Phone Number</option>
+            <option value="eventDate">Event Date</option>
+            <option value="eventTime">Event Time</option>
+            <option value="eventVenue">Event Venue</option>
+            <option value="eventOrganizer">Event Organizer</option>
+        </select>
+        <input type="text" id="filterValue" name="filterValue" placeholder="Enter a value"
+            class="border p-2 rounded mx-2">
+        <button type="submit"
+            class="bg-blue-500 text-white px-4 py-2 rounded hover:bg-blue-700 transition duration-300">Filter</button>
+        <% if (user && user.role === 'admin') { %>
+            <button type="button"
+                class="addEventBtn bg-green-500 px-4 py-2 rounded hover:bg-blue-700 transition duration-300"
+                onclick="openAddEventModal()">Add Event</button>
+        <% } %>
+    </form>
+
+    <div class="event-container col-span-full md:col-span-2">
+
+        <% if (events.length> 0) { %>
+            <% events.forEach(event=> { %>
+                <% const eventDateISO = event.eventdate ? event.eventdate.toISOString().slice(0, 10) : ''; %>
+                <div class="event-card">
+                    <div class="event-card-header">
+                        <div class="event-heading">
+                            <span class="event-badge"><i class="fas fa-calendar-alt" aria-hidden="true"></i> Event</span>
+                            <h3 class="event-card-title"><%= event.eventname %></h3>
+                            <p class="event-subtitle">Hosted by <%= event.eventorganizer %></p>
+                        </div>
+                        <% if (user && user.role === 'admin') { %>
+                            <div class="card-icon-actions">
+                                <button type="button" class="icon-btn edit updateEventBtn"
+                                    data-event-id="<%= event._id %>"
+                                    data-event-name="<%= event.eventname %>"
+                                    data-event-description="<%= event.eventdescription %>"
+                                    data-event-date="<%= eventDateISO %>"
+                                    data-event-time="<%= event.eventtime %>"
+                                    data-event-venue="<%= event.eventvenue %>"
+                                    data-event-organizer="<%= event.eventorganizer %>"
+                                    data-event-organizer-email="<%= event.eventorganizeremail %>"
+                                    data-event-organizer-phone="<%= event.eventorganizerphonenumber %>">
+                                    <i class="fas fa-edit" aria-hidden="true"></i>
+                                    <span class="sr-only">Edit</span>
+                                </button>
+                                <form action="/delete-event/<%= event._id %>?_method=DELETE" method="post" class="inline">
+                                    <button type="submit" class="icon-btn delete">
+                                        <i class="fas fa-trash-alt" aria-hidden="true"></i>
+                                        <span class="sr-only">Delete</span>
+                                    </button>
+                                </form>
+                            </div>
+                        <% } %>
+                    </div>
+                    <div class="event-meta">
+                        <div class="event-meta-item">
+                            <i class="fas fa-align-left" aria-hidden="true"></i>
+                            <span><%= event.eventdescription %></span>
+                        </div>
+                        <div class="event-meta-item">
+                            <i class="fas fa-calendar-day" aria-hidden="true"></i>
+                            <span><%= event.eventdate.toDateString() %></span>
+                        </div>
+                        <div class="event-meta-item">
+                            <i class="fas fa-clock" aria-hidden="true"></i>
+                            <span><%= event.eventtime %></span>
+                        </div>
+                        <div class="event-meta-item">
+                            <i class="fas fa-map-marker-alt" aria-hidden="true"></i>
+                            <span><%= event.eventvenue %></span>
+                        </div>
+                        <div class="event-meta-item">
+                            <i class="fas fa-user" aria-hidden="true"></i>
+                            <span><%= event.eventorganizer %></span>
+                        </div>
+                        <div class="event-meta-item">
+                            <i class="fas fa-envelope" aria-hidden="true"></i>
+                            <span><%= event.eventorganizeremail %></span>
+                        </div>
+                        <div class="event-meta-item">
+                            <i class="fas fa-phone" aria-hidden="true"></i>
+                            <span><%= event.eventorganizerphonenumber %></span>
+                        </div>
+                    </div>
+                    <div class="event-actions">
+                        <button type="button"
+                            class="addToCalendarBtn bg-blue-500 text-white px-4 py-2 rounded hover:bg-blue-700 transition duration-300"
+                            data-eventDetails="<%= JSON.stringify(event) %>">Add to Google Calendar</button>
+
+                        <button type="button"
+                            class="registerBtn bg-purple-500 text-white px-4 py-2 rounded hover:bg-purple-700 transition duration-300"
+                            data-eventname="<%= event.eventname %>" data-eventid="<%= event._id %>"
+                            onclick="openModal('registrationModal')">Register</button>
+                    </div>
+                </div>
+                <% }); %>
+            <% } else { %>
+                <p class="text-center text-gray-500">No events available.</p>
+            <% } %>
+    </div>
+
+    <p class="mt-4 text-center col-span-full"><a href="/" class="text-blue-500">Go back to Home</a></p>
+
+    <div id="registrationModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeModal()">&times;</span>
+
+            <!-- Registration div -->
+            <h2 class="text-2xl font-semibold mb-4">Event Registration</h2>
+            <form id="registrationForm" method="post" action="/analysis">
+                <input type="hidden" id="eventNameInput" name="eventName" required>
+                <input type="hidden" id="eventIdInput" name="eventId" required>
+                <input type="text" id="participantName" name="participantName" placeholder="Your Name" required>
+                <input type="text" id="Organizationname" name="Organizationname" placeholder="Organization" required>
+                <button type="submit">Register</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Create event div -->
+    <div id="addEventModal" class="modal">
+        <div class="modal-content">
+
+            <form id="addEventForm" method="post" action="/create-event">
+                <span class="close" onclick="closeAddEventModal()">&times;</span>
+
+                <h2 class="text-2xl font-semibold mb-4">Add Event</h2>
+                <form id="addEventForm" method="post" action="/create-event" class="flex flex-col space-y-4">
+                    <label for="eventname" class="block font-bold mb-1">Event Name:</label>
+                    <input type="text" id="eventname" name="eventname" required class="border p-2 rounded w-full mb-2">
+
+                    <label for="eventdescription" class="block font-bold mb-1">Event Description:</label>
+                    <textarea id="eventdescription" name="eventdescription" required
+                        class="border p-2 rounded w-full mb-2"></textarea>
+
+                    <label for="eventdate" class="block font-bold mb-1">Event Date:</label>
+                    <input type="date" id="eventdate" name="eventdate" required class="border p-2 rounded w-full mb-2">
+
+                    <label for="eventtime" class="block font-bold mb-1">Event Time:</label>
+                    <input type="text" id="eventtime" name="eventtime" required class="border p-2 rounded w-full mb-2">
+
+                    <label for="eventvenue" class="block font-bold mb-1">Event Venue:</label>
+                    <input type="text" id="eventvenue" name="eventvenue" required
+                        class="border p-2 rounded w-full mb-2">
+
+                    <label for="eventorganizer" class="block font-bold mb-1">Event Organizer:</label>
+                    <input type="text" id="eventorganizer" name="eventorganizer" required
+                        class="border p-2 rounded w-full mb-2">
+
+                    <label for="eventorganizeremail" class="block font-bold mb-1">Organizer's Email:</label>
+                    <input type="email" id="eventorganizeremail" name="eventorganizeremail" required
+                        class="border p-2 rounded w-full mb-2">
+
+                    <label for="eventorganizerphonenumber" class="block font-bold mb-1">Organizer's Phone
+                        Number:</label>
+                    <input type="tel" id="eventorganizerphonenumber" name="eventorganizerphonenumber" required
+                        class="border p-2 rounded w-full mb-2">
+                    <button type="submit">Create Event</button>
+                </form>
+        </div>
+    </div>
+
+    <% if (user && user.role === 'admin') { %>
+        <div id="updateEventModal" class="modal">
+            <div class="modal-content">
+                <form id="updateEventForm" method="post">
+                    <input type="hidden" name="_method" value="PUT">
+                    <span class="close" onclick="closeUpdateEventModal()">&times;</span>
+
+                    <h2 class="text-2xl font-semibold mb-4">Update Event</h2>
+
+                    <label for="updateEventName" class="block font-bold mb-1">Event Name:</label>
+                    <input type="text" id="updateEventName" name="eventname" required class="border p-2 rounded w-full mb-2">
+
+                    <label for="updateEventDescription" class="block font-bold mb-1">Event Description:</label>
+                    <textarea id="updateEventDescription" name="eventdescription" required class="border p-2 rounded w-full mb-2"></textarea>
+
+                    <label for="updateEventDate" class="block font-bold mb-1">Event Date:</label>
+                    <input type="date" id="updateEventDate" name="eventdate" required class="border p-2 rounded w-full mb-2">
+
+                    <label for="updateEventTime" class="block font-bold mb-1">Event Time:</label>
+                    <input type="text" id="updateEventTime" name="eventtime" required class="border p-2 rounded w-full mb-2">
+
+                    <label for="updateEventVenue" class="block font-bold mb-1">Event Venue:</label>
+                    <input type="text" id="updateEventVenue" name="eventvenue" required class="border p-2 rounded w-full mb-2">
+
+                    <label for="updateEventOrganizer" class="block font-bold mb-1">Event Organizer:</label>
+                    <input type="text" id="updateEventOrganizer" name="eventorganizer" required class="border p-2 rounded w-full mb-2">
+
+                    <label for="updateEventOrganizerEmail" class="block font-bold mb-1">Organizer's Email:</label>
+                    <input type="email" id="updateEventOrganizerEmail" name="eventorganizeremail" required class="border p-2 rounded w-full mb-2">
+
+                    <label for="updateEventOrganizerPhone" class="block font-bold mb-1">Organizer's Phone Number:</label>
+                    <input type="tel" id="updateEventOrganizerPhone" name="eventorganizerphonenumber" required class="border p-2 rounded w-full mb-2">
+
+                    <button type="submit" class="bg-blue-600 text-white px-4 py-2 rounded">Update Event</button>
+                </form>
+            </div>
+        </div>
+    <% } %>
+    <script src="/js/notifications.js"></script>
+
+    <script>
+        // Function to show the modal
+        const openModal = () => {
+            document.getElementById('registrationModal').style.display = 'block';
+        };
+
+        // Function to hide the modal
+        const closeModal = () => {
+            document.getElementById('registrationModal').style.display = 'none';
+        };
+
+        // Function to display create event modal
+        const openAddEventModal = () => {
+            document.getElementById('addEventModal').style.display = 'block';
+        };
+
+        // Function to close create event modal
+        const closeAddEventModal = () => {
+            document.getElementById('addEventModal').style.display = 'none';
+        };
+
+        // Event map for registration modal
+        const registrationModalEvents = {
+            '.registerBtn': function (event) {
+                const eventId = event.target.getAttribute('data-eventid');
+                const eventName = event.target.getAttribute('data-eventname');
+
+                document.getElementById('eventNameInput').value = eventName;
+                document.getElementById('eventIdInput').value = eventId;
+
+                // Show the registration modal
+                openModal();
+            }
+        };
+
+        // adding event to Google Calendar
+        const addToCalendarEvents = {
+            '.addToCalendarBtn': function (event) {
+                const eventDetails = JSON.parse(event.target.getAttribute('data-eventDetails'));
+
+                // Create a Google Calendar event link
+                const googleCalendarLink = `https://www.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(eventDetails.eventname)}&dates=${encodeURIComponent(eventDetails.eventdate)}T${encodeURIComponent(eventDetails.eventtime)}&details=${encodeURIComponent(eventDetails.eventdescription)}&location=${encodeURIComponent(eventDetails.eventvenue)}`;
+
+                window.open(googleCalendarLink, '_blank');
+            }
+        };
+
+        // Event map for open add event modal button
+        const addEventBtnEvents = {
+            '#addEventBtn': openAddEventModal
+        };
+
+
+        // event listeners based on the event maps
+        document.addEventListener('click', function (event) {
+            Object.entries(registrationModalEvents).forEach(([selector, handler]) => {
+                if (event.target.classList.contains(selector.substring(1))) {
+                    handler(event);
+                }
+            });
+
+            Object.entries(addToCalendarEvents).forEach(([selector, handler]) => {
+                if (event.target.classList.contains(selector.substring(1))) {
+                    handler(event);
+                }
+            });
+
+            Object.entries(addEventBtnEvents).forEach(([selector, handler]) => {
+                if (event.target.matches(selector)) {
+                    handler(event);
+                }
+            });
+
+        });
+    </script>
+
+    <% if (user && user.role === 'admin') { %>
+        <script>
+            (function () {
+                const updateEventModal = document.getElementById('updateEventModal');
+                const updateEventForm = document.getElementById('updateEventForm');
+
+                if (!updateEventModal || !updateEventForm) {
+                    return;
+                }
+
+                const updateButtons = document.querySelectorAll('.updateEventBtn');
+
+                const openUpdateEventModal = (button) => {
+                    const eventId = button.getAttribute('data-event-id');
+                    const eventName = button.getAttribute('data-event-name');
+                    const eventDescription = button.getAttribute('data-event-description');
+                    const eventDate = button.getAttribute('data-event-date');
+                    const eventTime = button.getAttribute('data-event-time');
+                    const eventVenue = button.getAttribute('data-event-venue');
+                    const eventOrganizer = button.getAttribute('data-event-organizer');
+                    const eventOrganizerEmail = button.getAttribute('data-event-organizer-email');
+                    const eventOrganizerPhone = button.getAttribute('data-event-organizer-phone');
+
+                    updateEventForm.action = `/update-event/${eventId}?_method=PUT`;
+
+                    document.getElementById('updateEventName').value = eventName || '';
+                    document.getElementById('updateEventDescription').value = eventDescription || '';
+                    document.getElementById('updateEventDate').value = eventDate || '';
+                    document.getElementById('updateEventTime').value = eventTime || '';
+                    document.getElementById('updateEventVenue').value = eventVenue || '';
+                    document.getElementById('updateEventOrganizer').value = eventOrganizer || '';
+                    document.getElementById('updateEventOrganizerEmail').value = eventOrganizerEmail || '';
+                    document.getElementById('updateEventOrganizerPhone').value = eventOrganizerPhone || '';
+
+                    updateEventModal.style.display = 'block';
+                };
+
+                const closeUpdateEventModal = () => {
+                    updateEventModal.style.display = 'none';
+                };
+
+                updateButtons.forEach((button) => {
+                    button.addEventListener('click', () => openUpdateEventModal(button));
+                });
+
+                window.closeUpdateEventModal = closeUpdateEventModal;
+
+                updateEventModal.addEventListener('click', (event) => {
+                    if (event.target === updateEventModal) {
+                        closeUpdateEventModal();
+                    }
+                });
+
+                document.addEventListener('keydown', (event) => {
+                    if (event.key === 'Escape') {
+                        closeUpdateEventModal();
+                    }
+                });
+            })();
+        </script>
+    <% } %>
+
+</body>
+
+</html>
